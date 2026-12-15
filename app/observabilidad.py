@@ -50,6 +50,7 @@ def configurar(app: FastAPI):
             estado = respuesta.status_code
             return respuesta
         finally:
+            # Se registran duración y estado también si la petición termina con una excepción.
             ruta = getattr(request.scope.get("route"), "path", "desconocida")
             duracion = time.perf_counter() - inicio
             PETICIONES.labels(ruta, estado).inc()

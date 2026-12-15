@@ -21,7 +21,8 @@ log = logging.getLogger("billetera")
 
 @asynccontextmanager
 async def arranque(app):
-    with conectar() as conexion:  # usuarios de prueba (no se duplican al reiniciar)
+    with conectar() as conexion:
+        # ON CONFLICT evita reemplazar cuentas creadas previamente al reiniciar.
         for nombre, saldo in (("sistema", 0), ("ana", 100), ("luis", 100)):
             clave = seguridad.hashear("Clave123" if saldo else os.urandom(16).hex())
             conexion.execute(
@@ -35,10 +36,9 @@ async def arranque(app):
 app = FastAPI(title="Billetera Campus", lifespan=arranque)
 observabilidad.configurar(app)
 lector: LectorCuentas = LectorPostgres()
-servicio = ServicioTransferencias(unidad_postgres)  # inyección de dependencias (SOLID - D)
+servicio = ServicioTransferencias(unidad_postgres)
 
 
-# ---- Manejo de excepciones centralizado ----
 def error(estado: int, mensaje: str):
     return JSONResponse({"error": mensaje}, status_code=estado)
 
@@ -80,6 +80,7 @@ def login(formulario: OAuth2PasswordRequestForm = Depends()):
 @app.get("/usuarios/{nombre}")
 def ver_cuenta(nombre: str, actual: int = Depends(seguridad.usuario_actual)):
     usuario = lector.usuario_por_nombre(nombre)
+    # El token identifica al dueño; conocer otro nombre no concede acceso a su saldo.
     if not usuario or usuario["id"] != actual:
         return error(403, "Solo puede consultar su propia cuenta")
     return {"id": usuario["id"], "nombre": usuario["nombre"], "saldo": usuario["saldo"]}

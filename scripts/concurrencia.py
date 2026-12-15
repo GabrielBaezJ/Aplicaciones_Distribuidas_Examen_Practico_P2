@@ -27,6 +27,7 @@ total = lambda: pedir("/auditoria", token=token)[1]["total_dinero"]
 
 print("Antes  -> saldo luis:", saldo(), "| total:", total())
 cuerpo = json.dumps({"destino": 2, "monto": 10}).encode()
+# Las solicitudes simultáneas compiten por el mismo saldo; solo las que caben deben confirmarse.
 with ThreadPoolExecutor(20) as hilos:
     estados = list(hilos.map(lambda _: pedir("/transferencias", cuerpo, token)[0], range(20)))
 print("Confirmadas:", estados.count(201), "| Rechazadas:", estados.count(409))

@@ -14,11 +14,13 @@ esquema = OAuth2PasswordBearer(tokenUrl="login", auto_error=False)
 
 
 def hashear(clave: str, sal: bytes | None = None) -> str:
+    # Si no se entrega una sal, se genera al azar; PBKDF2 ralentiza intentos masivos de adivinar.
     sal = sal or os.urandom(16)
     return sal.hex() + ":" + hashlib.pbkdf2_hmac("sha256", clave.encode(), sal, 200_000).hex()
 
 
 def verificar(clave: str, guardado: str) -> bool:
+    # La comparación de tiempo constante evita filtrar cuánto coincide el hash.
     return hmac.compare_digest(hashear(clave, bytes.fromhex(guardado.split(":")[0])), guardado)
 
 

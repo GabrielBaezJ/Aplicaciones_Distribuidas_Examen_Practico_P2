@@ -34,6 +34,7 @@ class ServicioTransferencias:
                     # ACID - Consistencia: regla de negocio (además del CHECK en la BD)
                     if saldos[origen] < monto + comision:
                         raise SaldoInsuficiente("Saldo insuficiente")
+                    # El débito incluye la comisión; esta se acredita a la cuenta del sistema.
                     repo.ajustar_saldo(origen, -(monto + comision))
                     if simular_fallo:  # escenario de Atomicidad: falla a mitad de camino
                         raise FallaSimulada("Falla simulada después del débito")
